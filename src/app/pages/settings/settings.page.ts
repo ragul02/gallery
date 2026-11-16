@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { MediaService } from '../../services/media.service';
 import { PhotoService } from '../../services/photo.service';
+import { AdmobService } from '../../services/admob.service';
 
 @Component({
   selector: 'app-settings',
@@ -14,7 +15,7 @@ export class SettingsPage {
   videoCount = 0;
   totalSize = 0;
 
-  constructor(private mediaService: MediaService, private photoService: PhotoService, private router: Router) {}
+  constructor(private mediaService: MediaService, private photoService: PhotoService, private router: Router, public admob: AdmobService) {}
 
   async ionViewWillEnter() {
     await this.photoService.whenReady();

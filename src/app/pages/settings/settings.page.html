@@ -24,5 +24,9 @@
       <article class="stat-card total"><div class="stat-icon all"><ion-icon name="albums-outline"></ion-icon></div><strong>{{ totalCount }}</strong><span>Total items</span></article>
     </section>
     <p class="dashboard-note">Storage is calculated from the media files and imported photos available to this gallery.</p>
+    <section class="privacy-options" *ngIf="admob.privacyOptionsRequired">
+      <h2>Privacy</h2>
+      <ion-button fill="outline" (click)="admob.showPrivacyOptions()">Ad privacy options</ion-button>
+    </section>
   </main>
 </ion-content>

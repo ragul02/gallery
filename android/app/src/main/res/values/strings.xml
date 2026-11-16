@@ -4,4 +4,5 @@
     <string name="title_activity_main">Gallery</string>
     <string name="package_name">com.gallery.app</string>
     <string name="custom_url_scheme">com.gallery.app</string>
+    <string name="admob_app_id">ca-app-pub-9144868748077265~3526307690</string>
 </resources>

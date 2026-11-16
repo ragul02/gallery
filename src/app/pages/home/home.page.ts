@@ -7,6 +7,9 @@ import { Photo, SortType, MediaItemView, MediaFilterType } from '../../models/ga
 import { MediaItem } from '../../plugins/media-store.plugin';
 import { SystemBarsService } from '../../services/system-bars.service';
 import { FavoriteService } from '../../services/favorite.service';
+import { AdmobService } from '../../services/admob.service';
+import { NativeAdFeed } from '@capacitor-community/admob';
+import { PluginListenerHandle } from '@capacitor/core';
 
 interface MediaDateGroup {
   key: string;
@@ -61,6 +64,12 @@ export class HomePage implements OnInit, OnDestroy {
   selectionMode = false;
   selectedMediaKeys = new Set<string>();
   isDeleting = false;
+  adSlotSpaceReserved = false;
+  adsAvailable = false;
+  failedAdSlotKeys = new Set<string>();
+  private homeAdFeed?: NativeAdFeed;
+  private homeAdFailureListener?: PluginListenerHandle;
+  private homePageActive = false;
 
   constructor(
     public photoService: PhotoService,
@@ -70,7 +79,8 @@ export class HomePage implements OnInit, OnDestroy {
     private loadingController: LoadingController,
     public router: Router,
     private systemBars: SystemBarsService,
-    public favoriteService: FavoriteService
+    public favoriteService: FavoriteService,
+    private admob: AdmobService
   ) {}
 
   async ngOnInit() {
@@ -88,9 +98,45 @@ export class HomePage implements OnInit, OnDestroy {
     this.unsubscribeFavorites?.();
     this.cancelMediaLongPress();
     if (this.suppressMediaClickTimer) clearTimeout(this.suppressMediaClickTimer);
+    void this.homeAdFailureListener?.remove();
+    void this.homeAdFeed?.destroy();
+  }
+
+  async ionViewDidEnter() {
+    if (!this.homeAdFeed) {
+      this.homeAdFeed = await this.admob.createFeed('gallery-home');
+      if (!this.homeAdFeed) { this.adsAvailable = false; this.adSlotSpaceReserved = false; return; }
+      this.homeAdFailureListener = await this.admob.addFeedFailureListener(this.homeAdFeed, slotKey => {
+        this.failedAdSlotKeys.add(slotKey);
+        void this.homeAdFeed?.invalidateLayout();
+      });
+      if (!this.homePageActive) { await this.homeAdFeed.pause().catch(() => undefined); return; }
+      this.adsAvailable = true;
+    } else {
+      if (this.homePageActive) {
+        this.homeAdFeed.resume();
+        this.adsAvailable = true;
+      }
+    }
+  }
+
+  async ionViewWillLeave() {
+    this.homePageActive = false;
+    await this.homeAdFeed?.pause().catch(() => undefined);
+  }
+
+  showHomeAdAfter(groupIndex: number): boolean {
+    return this.adSlotSpaceReserved && !this.selectionMode && !this.isAlbumView && !this.isFavoritesView &&
+      groupIndex > 0 && (groupIndex + 1) % 4 === 0 && groupIndex < this.dateGroups.length - 1;
+  }
+
+  homeAdSlotKey(groupIndex: number): string {
+    return `gallery-after-${this.dateGroups[groupIndex]?.key || groupIndex}`;
   }
 
   async ionViewWillEnter() {
+    this.homePageActive = true;
+    this.adSlotSpaceReserved = this.admob.nativeAdsConfigured;
     // Keep the Android navigation bar immersive, matching the media viewer.
     // Android reveals it transiently when the user swipes from the screen edge.
     await this.systemBars.setHidden(true);

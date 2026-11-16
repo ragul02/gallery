@@ -1,4 +1,4 @@
-import { NgModule } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
@@ -14,6 +14,7 @@ import { ViewerPage } from './viewer.page';
     ImageCropperComponent,
     ViewerPageRoutingModule
   ],
-  declarations: [ViewerPage]
+  declarations: [ViewerPage],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
 export class ViewerPageModule {}

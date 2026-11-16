@@ -57,7 +57,8 @@
     </div>
 
     <ng-container *ngIf="!isLoading && (hasPermission || mediaItems.length > 0)">
-      <section class="date-group" *ngFor="let group of dateGroups; trackBy: trackByDateGroup">
+      <ng-container *ngFor="let group of dateGroups; let groupIndex = index; trackBy: trackByDateGroup">
+      <section class="date-group">
         <header class="date-group-header">
           <div class="date-heading">
             <span class="date-overline">{{ group.label }}</span>
@@ -95,6 +96,10 @@
           </button>
         </div>
       </section>
+      <div class="gallery-ad-slot" *ngIf="showHomeAdAfter(groupIndex)" [class.ad-load-failed]="failedAdSlotKeys.has(homeAdSlotKey(groupIndex))">
+        <capacitor-admob-native *ngIf="adsAvailable" feed-id="gallery-home" [attr.slot-key]="homeAdSlotKey(groupIndex)" aria-label="Sponsored"></capacitor-admob-native>
+      </div>
+      </ng-container>
     </ng-container>
 
     <section class="empty-card" *ngIf="!isLoading && !hasPermission && mediaItems.length === 0">
