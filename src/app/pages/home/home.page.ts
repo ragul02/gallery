@@ -112,21 +112,24 @@ export class HomePage implements OnInit, OnDestroy {
       });
       if (!this.homePageActive) { await this.homeAdFeed.pause().catch(() => undefined); return; }
       this.adsAvailable = true;
+      this.adSlotSpaceReserved = true;
     } else {
       if (this.homePageActive) {
         this.homeAdFeed.resume();
         this.adsAvailable = true;
+        this.adSlotSpaceReserved = true;
       }
     }
   }
 
   async ionViewWillLeave() {
     this.homePageActive = false;
+    this.adSlotSpaceReserved = false;
     await this.homeAdFeed?.pause().catch(() => undefined);
   }
 
   showHomeAdAfter(groupIndex: number): boolean {
-    return this.adSlotSpaceReserved && !this.selectionMode && !this.isAlbumView && !this.isFavoritesView &&
+    return this.adsAvailable && this.adSlotSpaceReserved && !this.selectionMode && !this.isAlbumView && !this.isFavoritesView &&
       groupIndex > 0 && (groupIndex + 1) % 4 === 0 && groupIndex < this.dateGroups.length - 1;
   }
 
@@ -136,7 +139,10 @@ export class HomePage implements OnInit, OnDestroy {
 
   async ionViewWillEnter() {
     this.homePageActive = true;
-    this.adSlotSpaceReserved = this.admob.nativeAdsConfigured;
+    // Wait until consent and native feed initialization succeed before adding
+    // ad space to date groups. This avoids showing then removing empty slots.
+    this.adsAvailable = false;
+    this.adSlotSpaceReserved = false;
     // Keep the Android navigation bar immersive, matching the media viewer.
     // Android reveals it transiently when the user swipes from the screen edge.
     await this.systemBars.setHidden(true);
@@ -680,22 +686,50 @@ export class HomePage implements OnInit, OnDestroy {
     this.dateGroups.forEach(group => group.selectionState = 'none');
   }
 
+  async shareSelectedMedia() {
+    const selected = this.mediaItems.filter(item => this.selectedMediaKeys.has(this.mediaKey(item)));
+    if (selected.length === 0) return;
+
+    try {
+      await this.mediaService.shareMediaBatch(selected.map(item => ({
+        id: item.id,
+        type: item.type,
+        localPath: item.source === 'local' ? item.localPhoto?.filepath : undefined
+      })));
+    } catch (error) {
+      console.error('Unable to share selected media:', error);
+      const alert = await this.alertController.create({
+        header: 'Could not share media',
+        message: 'Please try again.',
+        buttons: ['OK']
+      });
+      await alert.present();
+      await alert.onDidDismiss();
+    }
+  }
+
   async deleteSelectedMedia() {
     const selected = this.mediaItems.filter(item => this.selectedMediaKeys.has(this.mediaKey(item)));
     if (selected.length === 0) return;
 
     const count = selected.length;
-    const alert = await this.alertController.create({
-      header: `Delete ${count} selected ${count === 1 ? 'item' : 'items'}?`,
-      message: 'This action will delete the selected photos and videos.',
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        { text: 'Delete', role: 'destructive' }
-      ]
-    });
-    await alert.present();
-    const { role } = await alert.onDidDismiss();
-    if (role !== 'destructive') return;
+    const deviceItems = selected.filter(item => item.source !== 'local');
+    const localItems = selected.filter(item => item.source === 'local' && item.localPhoto);
+    // Android shows its own confirmation with the selected media thumbnails.
+    // Keep an app confirmation for local-only items, which have no OS prompt.
+    if (deviceItems.length === 0) {
+      const alert = await this.alertController.create({
+        header: `Delete ${count} selected ${count === 1 ? 'item' : 'items'}?`,
+        message: 'This action will delete the selected photos and videos.',
+        buttons: [
+          { text: 'Cancel', role: 'cancel' },
+          { text: 'Delete', role: 'destructive' }
+        ]
+      });
+      await alert.present();
+      const { role } = await alert.onDidDismiss();
+      if (role !== 'destructive') return;
+    }
 
     let dismissDeletingLoading: (() => Promise<void>) | undefined;
     const dismissProgress = async () => {
@@ -714,8 +748,6 @@ export class HomePage implements OnInit, OnDestroy {
       });
       dismissDeletingLoading = async () => { await deletingLoading.dismiss(); };
       await deletingLoading.present();
-      const deviceItems = selected.filter(item => item.source !== 'local');
-      const localItems = selected.filter(item => item.source === 'local' && item.localPhoto);
       const deviceResult = deviceItems.length
         ? await this.mediaService.deleteMediaDetailed(deviceItems)
         : { deleted: true, deletedCount: 0 };

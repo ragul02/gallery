@@ -38,6 +38,9 @@ export interface MediaStorePlugin {
   /** Open Android's native share sheet for a MediaStore item or app-saved image. */
   shareMedia(options: { id: string; type: 'image' | 'video'; localPath?: string }): Promise<{ shared: boolean }>;
 
+  /** Open one native share sheet containing all selected media items. */
+  shareMediaBatch(options: { items: Array<{ id: string; type: 'image' | 'video'; localPath?: string }> }): Promise<{ shared: boolean }>;
+
   /**
    * Get all albums/folders
    */
@@ -124,6 +127,7 @@ const DebugMediaStore = {
   getThumbnail: OriginalMediaStore.getThumbnail,
   deleteMedia: (options) => OriginalMediaStore.deleteMedia(options),
   shareMedia: (options) => OriginalMediaStore.shareMedia(options),
+  shareMediaBatch: (options) => OriginalMediaStore.shareMediaBatch(options),
   getAlbums: OriginalMediaStore.getAlbums,
   startMediaChangeListener: OriginalMediaStore.startMediaChangeListener,
   stopMediaChangeListener: OriginalMediaStore.stopMediaChangeListener,

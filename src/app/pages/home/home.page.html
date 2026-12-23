@@ -26,6 +26,9 @@
       <ion-button class="toolbar-action" [attr.aria-label]="isEverythingSelected ? 'Deselect all' : 'Select all'" (click)="toggleSelectAll()">
         <ion-icon slot="icon-only" [name]="isEverythingSelected ? 'checkbox-outline' : 'checkmark-done-outline'"></ion-icon>
       </ion-button>
+      <ion-button class="toolbar-action" aria-label="Share selected media" [disabled]="isDeleting || selectedMediaKeys.size === 0" (click)="shareSelectedMedia()">
+        <ion-icon slot="icon-only" name="share-social-outline"></ion-icon>
+      </ion-button>
       <ion-button class="toolbar-action delete-action" aria-label="Delete selected media" [disabled]="isDeleting || selectedMediaKeys.size === 0" (click)="deleteSelectedMedia()">
         <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
       </ion-button>

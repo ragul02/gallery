@@ -160,6 +160,66 @@ public class MediaStorePlugin extends Plugin {
         }
     }
 
+    @PluginMethod
+    public void shareMediaBatch(PluginCall call) {
+        JSArray items = call.getArray("items");
+        if (items == null || items.length() == 0) {
+            call.reject("At least one media item is required to share");
+            return;
+        }
+
+        try {
+            ArrayList<Uri> uris = new ArrayList<>();
+            boolean hasImages = false;
+            boolean hasVideos = false;
+            ContentResolver resolver = getContext().getContentResolver();
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject item = items.getJSONObject(i);
+                String id = item.getString("id");
+                String type = item.getString("type");
+                String localPath = item.optString("localPath", "");
+                if (!"image".equals(type) && !"video".equals(type)) {
+                    throw new IllegalArgumentException("Unsupported media type");
+                }
+
+                Uri uri;
+                if (!localPath.isEmpty()) {
+                    File file = new File(getContext().getFilesDir(), localPath);
+                    if (!file.isFile()) throw new IllegalArgumentException("A selected media file is no longer available");
+                    uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+                } else {
+                    Uri collection = "video".equals(type)
+                        ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                        : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                    uri = Uri.withAppendedPath(collection, id);
+                }
+                uris.add(uri);
+                hasVideos |= "video".equals(type);
+                hasImages |= "image".equals(type);
+            }
+
+            String mimeType = hasImages && hasVideos ? "*/*" : hasVideos ? "video/*" : "image/*";
+            Intent sendIntent = new Intent(Intent.ACTION_SEND_MULTIPLE);
+            sendIntent.setType(mimeType);
+            sendIntent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+            ClipData clipData = ClipData.newUri(resolver, "Shared media", uris.get(0));
+            for (int i = 1; i < uris.size(); i++) clipData.addItem(new ClipData.Item(uris.get(i)));
+            sendIntent.setClipData(clipData);
+            sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(sendIntent, "Share media");
+            getActivity().runOnUiThread(() -> {
+                try {
+                    getActivity().startActivity(chooser);
+                    call.resolve(new JSObject().put("shared", true));
+                } catch (Exception e) {
+                    call.reject("No app could share the selected media", e);
+                }
+            });
+        } catch (Exception e) {
+            call.reject("Unable to share the selected media", e);
+        }
+    }
+
     @PermissionCallback
     private void legacyDeletePermissionCallback(PluginCall call) {
         if (getPermissionState("write") != com.getcapacitor.PermissionState.GRANTED) {

@@ -110,6 +110,7 @@ export class ViewerPage implements OnInit, OnDestroy {
     const mediaType = this.currentMedia?.type === 'video' ? 'video' : 'image';
     this.viewerBannerListeners = await this.admob.showViewerBanner(mediaType, () => {
       this.adsAvailable = true;
+      this.adSlotSpaceReserved = true;
     }, () => {
       this.adsAvailable = false;
       this.adSlotSpaceReserved = false;
@@ -118,7 +119,7 @@ export class ViewerPage implements OnInit, OnDestroy {
       await this.admob.hideViewerBanner();
       this.viewerBannerListeners.forEach(listener => void listener.remove());
       this.viewerBannerListeners = [];
-    } else if (!this.adsAvailable) {
+    } else if (this.viewerBannerListeners.length === 0) {
       this.adSlotSpaceReserved = false;
     }
   }

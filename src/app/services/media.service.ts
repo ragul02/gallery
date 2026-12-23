@@ -342,6 +342,11 @@ export class MediaService {
     await MediaStore.shareMedia(options);
   }
 
+  async shareMediaBatch(items: Array<{ id: string; type: 'image' | 'video'; localPath?: string }>): Promise<void> {
+    if (items.length === 0) return;
+    await MediaStore.shareMediaBatch({ items });
+  }
+
   async deleteMediaDetailed(items: Array<Pick<MediaItem, 'id' | 'type'>>): Promise<{ deleted: boolean; deletedCount: number }> {
     if (items.length === 0) return { deleted: true, deletedCount: 0 };
     const result = await MediaStore.deleteMedia({

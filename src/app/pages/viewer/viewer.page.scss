@@ -23,6 +23,7 @@
   .toolbar-action { --color: #555969; --border-radius: 14px; width: 42px; height: 46px; font-size: 23px; }
   .toolbar-action ion-icon { font-size: 23px; }
   .favorite-action.is-favorite { --color: #e54866; animation: favorite-pop .2s ease-out; }
+  .delete-action { --color: #b3261e; }
   .viewer-brand { width: 34px; height: 34px; }
   .viewer-nav-title { display: flex; min-width: 0; flex-direction: column; gap: 3px; overflow: visible; white-space: normal; }
   .viewer-media-name { display: -webkit-box; overflow: hidden; color: #20212a; font-size: 13px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -45,6 +46,7 @@
 }
 
 .viewer-stage.has-ad-slot { bottom: 60px; }
+.viewer-stage.has-ad-slot.video-stage { bottom: 120px; }
 
 .media-content {
   display: block;
