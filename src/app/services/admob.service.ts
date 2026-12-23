@@ -149,25 +149,41 @@ export class AdmobService {
 
   private async initializeSdk(): Promise<boolean> {
     try {
+      console.log('🔵 AdMob: Requesting consent info...');
       const consent = await AdMob.requestConsentInfo();
+      console.log('🔵 AdMob Consent Info:', {
+        status: consent.status,
+        isConsentFormAvailable: consent.isConsentFormAvailable,
+        canRequestAds: consent.canRequestAds,
+        privacyOptionsRequirementStatus: consent.privacyOptionsRequirementStatus
+      });
+      
       const resolvedConsent = consent.isConsentFormAvailable && consent.status === AdmobConsentStatus.REQUIRED
         ? await AdMob.showConsentForm()
         : consent;
+      
+      console.log('🔵 AdMob Resolved Consent:', {
+        status: resolvedConsent.status,
+        canRequestAds: resolvedConsent.canRequestAds
+      });
+      
       this.privacyOptionsRequired = String(resolvedConsent.privacyOptionsRequirementStatus) === 'REQUIRED';
       if (!resolvedConsent.canRequestAds) {
-        console.warn('AdMob cannot request ads yet; consent status:', resolvedConsent.status,
+        console.warn('❌ AdMob cannot request ads yet; consent status:', resolvedConsent.status,
           'consent form available:', resolvedConsent.isConsentFormAvailable);
         return environment.admob.isTesting
           ? await this.initializeForTestAds('UMP has not allowed ad requests yet.')
           : false;
       }
+      
+      console.log('🔵 AdMob: Initializing SDK...');
       await AdMob.initialize();
-      console.info('AdMob SDK initialized; ad requests are allowed.');
+      console.info('✅ AdMob SDK initialized; ad requests are allowed.');
       return true;
     } catch (error) {
-      console.warn('AdMob initialization unavailable:', error);
+      console.warn('❌ AdMob initialization unavailable:', error);
       if (environment.admob.isTesting) return this.initializeForTestAds(error);
-      console.error('Production ads remain disabled until UMP consent setup succeeds. '
+      console.error('❌ Production ads remain disabled until UMP consent setup succeeds. '
         + 'In AdMob, publish a privacy message and select this app under Privacy & messaging.');
       return false;
     }
